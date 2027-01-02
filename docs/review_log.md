@@ -4,8 +4,8 @@
 
 | Módulo | Issue | PR | Desarrollador | Revisor | Pruebas ejecutadas | Commit integrado | Decisión |
 |---|---|---|---|---|---|---|---|
-| M1. Crawler | [#3](https://github.com/Riamu360/Data-Acquisition/issues/3) | | `@Riamu360` | `@Jona4325` | | | Pendiente de revisión |
-| M2. Downloader | | | `@Jona4325` | `@Riamu360` | | | |
+| M1. Crawler | [#3](https://github.com/Riamu360/Data-Acquisition/issues/3) | [#27](https://github.com/Riamu360/Data-Acquisition/pull/27) | `@Riamu360` | `@Jona4325` | 13 pruebas, 8 subpruebas; adaptador sin red y CI en verde | `163af9a` | Aprobado tras corrección |
+| M2. Downloader | [#5](https://github.com/Riamu360/Data-Acquisition/issues/5) | [#28](https://github.com/Riamu360/Data-Acquisition/pull/28) | `@Jona4325` | `@Riamu360` | 12 pruebas y 8 subpruebas locales antes de integrar M1; CI en verde | Pendiente de integración | Aprobado |
 | M3. Extractor clásico | | | `@Riamu360` | `@Jona4325` | | | |
 | M4. Extractor LLM | | | `@Jona4325` | `@Riamu360` | | | |
 | M5. Validación | | | `@Riamu360` | `@Jona4325` | | | |
@@ -48,3 +48,16 @@
 | Spec M2 | [#26](https://github.com/Riamu360/Data-Acquisition/pull/26) | @Riamu360 | Contraste de `docs/specifications/m2_downloader.md` contra la Sección 7 y el contrato M1; ejecución local de `pytest -v` (`4 passed, 8 subtests passed`) y CI `test` en verde. | Aprobado e integrado (`763f4d2`) |
 
 La prueba independiente `tests/test_m1_contract.py` comprueba los hashes del fixture, la eliminación del fragmento y la resolución de un enlace relativo desde una página del catálogo. La implementación del crawler se validará en el Issue #3.
+
+## 4. Revisión de implementaciones
+
+- **M1, PR [#27](https://github.com/Riamu360/Data-Acquisition/pull/27):** @Jona4325 detectó una solicitud externa mediante un adaptador simulado. Tras la corrección `35bb55d`, la prueba confirmó que solo se solicitó la URL original. Pasaron 13 pruebas y 8 subpruebas con conexiones bloqueadas. Aprobado e integrado en `163af9a`.
+
+### 2027-01-02 — M2 (`src/downloader.py`)
+
+- **Responsable:** @Jona4325
+- **Herramienta / Modelo:** Codex
+- **Objetivo:** Implementar la descarga secuencial, reintentos, reanudación y registro según la especificación M2.
+- **Supuestos verificados:** Se descargaron tres fichas del fixture sin imágenes. La segunda ejecución omitió las tres tras verificar tamaño y SHA-256.
+- **Verificación:** `python -m pytest -v` aprobó 12 pruebas y 8 subpruebas. Las pruebas usan sesiones simuladas.
+- **Limitación:** La captura completa queda pendiente de integrar el manifiesto de M1.
