@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 
 import requests
+from requests.adapters import BaseAdapter
 
 from src.crawler import compute_doc_id, crawl_catalogue, normalize_url
 
@@ -41,9 +42,11 @@ class FakeSession:
     def __init__(self, routes: dict[str, list[FakeResponse | Exception]]) -> None:
         self.routes = {k: list(v) for k, v in routes.items()}
         self.calls: list[str] = []
+        self.allow_redirects_flags: list[bool] = []
 
-    def get(self, url: str, headers=None, timeout=None):  # noqa: ANN001
+    def get(self, url: str, headers=None, timeout=None, allow_redirects=True):  # noqa: ANN001
         self.calls.append(url)
+        self.allow_redirects_flags.append(allow_redirects)
         queue = self.routes.get(url)
         if not queue:
             return FakeResponse(url=url, status_code=404, content=b"Not found")
@@ -51,6 +54,32 @@ class FakeSession:
         if isinstance(item, Exception):
             raise item
         return item
+
+
+class RecordingRedirectAdapter(BaseAdapter):
+    """Adaptador sin red de Requests que registra cada URL solicitada."""
+
+    def __init__(self, responses: dict[str, tuple[int, dict[str, str], bytes]]) -> None:
+        super().__init__()
+        self.responses = responses
+        self.requested_urls: list[str] = []
+
+    def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):  # noqa: ANN001
+        self.requested_urls.append(request.url)
+        status, headers, body = self.responses.get(
+            request.url,
+            (404, {"Content-Type": "text/html"}, b"<html>Not Found</html>"),
+        )
+        resp = requests.Response()
+        resp.status_code = status
+        resp.url = request.url
+        resp.request = request
+        resp.headers.update(headers)
+        resp._content = body
+        return resp
+
+    def close(self) -> None:
+        return None
 
 
 def test_relative_pagination_and_manifest_schema(tmp_path: Path) -> None:
@@ -344,3 +373,119 @@ def test_normalize_url_preserves_query_and_doc_id_is_stable() -> None:
     u2 = normalize_url("https://books.toscrape.com/catalogue/item_1/index.html?page=2")
     assert u1 == u2
     assert compute_doc_id(u1) == hashlib.sha256(u2.encode("utf-8")).hexdigest()[:16]
+
+
+def test_external_redirect_never_requests_external_host(tmp_path: Path) -> None:
+    root_url = "https://books.toscrape.com/index.html"
+    adapter = RecordingRedirectAdapter(
+        {
+            root_url: (
+                302,
+                {"Location": "https://external.example/index.html", "Content-Type": "text/html"},
+                b"",
+            ),
+            "https://external.example/index.html": (
+                200,
+                {"Content-Type": "text/html"},
+                _make_page_html([("book_1/index.html", "External Book")]),
+            ),
+        }
+    )
+    session = requests.Session()
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+
+    report = crawl_catalogue(
+        start_url=root_url,
+        output_urls_path=tmp_path / "urls.csv",
+        catalogue_dir=tmp_path / "catalogue",
+        delay_seconds=0.0,
+        session=session,
+        sleep_fn=lambda _: None,
+    )
+
+    assert adapter.requested_urls == [root_url]
+    assert report.pages_visited == 0
+    assert report.urls_found == 0
+    assert len(report.errors) == 1
+    assert "fuera de alcance" in report.errors[0]["error"]
+
+
+def test_same_host_redirect_cycle_and_hop_limit(tmp_path: Path) -> None:
+    root_url = "https://books.toscrape.com/index.html"
+    moved_url = "https://books.toscrape.com/catalogue/page-1.html"
+    hop_a = "https://books.toscrape.com/catalogue/hop-a.html"
+    hop_b = "https://books.toscrape.com/catalogue/hop-b.html"
+
+    # Redireccion valida dentro del mismo host manteniendo pausa real
+    sleeps: list[float] = []
+    session_ok = FakeSession(
+        {
+            root_url: [FakeResponse(root_url, 302, headers={"Location": "catalogue/page-1.html"})],
+            moved_url: [
+                FakeResponse(
+                    moved_url,
+                    200,
+                    _make_page_html([("in-her-wake_980/index.html", "In Her Wake")]),
+                )
+            ],
+        }
+    )
+    report_ok = crawl_catalogue(
+        start_url=root_url,
+        output_urls_path=tmp_path / "urls_ok.csv",
+        catalogue_dir=tmp_path / "cat_ok",
+        delay_seconds=1.0,
+        session=session_ok,
+        sleep_fn=sleeps.append,
+    )
+    assert report_ok.pages_visited == 1
+    assert report_ok.urls_found == 1
+    assert report_ok.errors == []
+    assert sleeps == [1.0]
+    assert session_ok.allow_redirects_flags == [False, False]
+
+    # Ciclo de redirecciones detectado sin bucle infinito
+    session_cycle = FakeSession(
+        {
+            root_url: [FakeResponse(root_url, 302, headers={"Location": "catalogue/hop-a.html"})],
+            hop_a: [FakeResponse(hop_a, 302, headers={"Location": "../index.html"})],
+        }
+    )
+    report_cycle = crawl_catalogue(
+        start_url=root_url,
+        output_urls_path=tmp_path / "urls_cycle.csv",
+        catalogue_dir=tmp_path / "cat_cycle",
+        delay_seconds=0.0,
+        session=session_cycle,
+        sleep_fn=lambda _: None,
+    )
+    assert report_cycle.pages_visited == 0
+    assert len(report_cycle.errors) == 1
+    assert "Ciclo de redireccion" in report_cycle.errors[0]["error"]
+
+    # Limite maximo de 5 saltos de redireccion
+    routes_limit = {
+        root_url: [FakeResponse(root_url, 302, headers={"Location": "catalogue/hop-1.html"})],
+        **{
+            f"https://books.toscrape.com/catalogue/hop-{idx}.html": [
+                FakeResponse(
+                    f"https://books.toscrape.com/catalogue/hop-{idx}.html",
+                    302,
+                    headers={"Location": f"hop-{idx + 1}.html"},
+                )
+            ]
+            for idx in range(1, 6)
+        },
+    }
+    report_limit = crawl_catalogue(
+        start_url=root_url,
+        output_urls_path=tmp_path / "urls_limit.csv",
+        catalogue_dir=tmp_path / "cat_limit",
+        delay_seconds=0.0,
+        session=FakeSession(routes_limit),
+        sleep_fn=lambda _: None,
+    )
+    assert report_limit.pages_visited == 0
+    assert len(report_limit.errors) == 1
+    assert "Limite de redirecciones" in report_limit.errors[0]["error"]

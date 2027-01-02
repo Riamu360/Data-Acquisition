@@ -21,7 +21,9 @@ import requests
 
 DEFAULT_START_URL = "https://books.toscrape.com/index.html"
 DEFAULT_USER_AGENT = "DataAcquisitionCourseBot/1.0"
+REDIRECT_STATUS_CODES = {301, 302, 303, 307, 308}
 TRANSIENT_STATUS_CODES = {429, 500, 502, 503, 504}
+MAX_REDIRECTS = 5
 EXCLUDED_EXTENSIONS = (
     ".jpg",
     ".jpeg",
@@ -163,34 +165,94 @@ def _fetch_with_retries(
     sleep_fn: Callable[[float], None],
     now_fn: Callable[[], datetime],
     has_made_request: bool,
+    max_redirects: int = MAX_REDIRECTS,
 ) -> tuple[requests.Response | None, dict[str, Any] | None, bool]:
-    """Ejecuta GET secuencial con pausas, timeout y reintentos acotados."""
+    """Ejecuta GET secuencial validando redirecciones antes de solicitar el destino."""
     headers = {"User-Agent": user_agent}
-    last_status: int | None = None
-    last_error = ""
+    current_url = url
+    visited_redirects: set[str] = {current_url}
+    redirect_hops = 0
+    attempt = 0
 
-    for attempt in range(max_retries + 1):
+    while True:
         if has_made_request and delay_seconds > 0:
             sleep_fn(delay_seconds)
         has_made_request = True
 
         try:
-            response = session.get(url, headers=headers, timeout=timeout_seconds)
+            response = session.get(
+                current_url,
+                headers=headers,
+                timeout=timeout_seconds,
+                allow_redirects=False,
+            )
         except requests.RequestException as exc:
-            last_status = None
-            last_error = str(exc) or exc.__class__.__name__
+            error_msg = str(exc) or exc.__class__.__name__
             if attempt < max_retries:
                 backoff = max(delay_seconds, float(2**attempt))
                 sleep_fn(backoff)
+                attempt += 1
                 continue
-            return None, {"url": url, "http_status": None, "error": last_error}, has_made_request
+            return None, {"url": current_url, "http_status": None, "error": error_msg}, has_made_request
 
-        final_url = normalize_url(getattr(response, "url", None) or url)
-        if not is_in_scope(final_url, allowed_scheme, allowed_netloc, allow_category_page=True):
+        if response.status_code in REDIRECT_STATUS_CODES:
+            location = (response.headers.get("Location") or "").strip()
+            try:
+                next_target = normalize_url(location, base_url=current_url) if location else ""
+            except ValueError:
+                next_target = ""
+            if not next_target:
+                return (
+                    None,
+                    {
+                        "url": current_url,
+                        "http_status": response.status_code,
+                        "error": "Redireccion sin Location valido",
+                    },
+                    has_made_request,
+                )
+            if not is_in_scope(next_target, allowed_scheme, allowed_netloc, allow_category_page=False):
+                return (
+                    None,
+                    {
+                        "url": current_url,
+                        "http_status": response.status_code,
+                        "error": f"Redireccion fuera de alcance: {next_target}",
+                    },
+                    has_made_request,
+                )
+            if next_target in visited_redirects:
+                return (
+                    None,
+                    {
+                        "url": current_url,
+                        "http_status": response.status_code,
+                        "error": f"Ciclo de redireccion: {next_target}",
+                    },
+                    has_made_request,
+                )
+            if redirect_hops >= max_redirects:
+                return (
+                    None,
+                    {
+                        "url": current_url,
+                        "http_status": response.status_code,
+                        "error": f"Limite de redirecciones excedido ({max_redirects})",
+                    },
+                    has_made_request,
+                )
+            visited_redirects.add(next_target)
+            redirect_hops += 1
+            current_url = next_target
+            attempt = 0
+            continue
+
+        final_url = normalize_url(getattr(response, "url", None) or current_url)
+        if not is_in_scope(final_url, allowed_scheme, allowed_netloc, allow_category_page=False):
             return (
                 None,
                 {
-                    "url": url,
+                    "url": current_url,
                     "http_status": response.status_code,
                     "error": f"Redireccion fuera de alcance: {final_url}",
                 },
@@ -202,7 +264,7 @@ def _fetch_with_retries(
                 return (
                     None,
                     {
-                        "url": url,
+                        "url": current_url,
                         "http_status": 200,
                         "error": f"Content-Type no HTML: {response.headers.get('Content-Type')}",
                     },
@@ -210,17 +272,18 @@ def _fetch_with_retries(
                 )
             return response, None, has_made_request
 
-        last_status = response.status_code
-        last_error = f"HTTP {response.status_code}"
         if response.status_code in TRANSIENT_STATUS_CODES and attempt < max_retries:
             retry_after = _parse_retry_after(response.headers.get("Retry-After"), now_fn)
             backoff = max(delay_seconds, float(2**attempt), retry_after)
             sleep_fn(backoff)
+            attempt += 1
             continue
 
-        return None, {"url": url, "http_status": last_status, "error": last_error}, has_made_request
-
-    return None, {"url": url, "http_status": last_status, "error": last_error}, has_made_request
+        return (
+            None,
+            {"url": current_url, "http_status": response.status_code, "error": f"HTTP {response.status_code}"},
+            has_made_request,
+        )
 
 
 def extract_catalogue_links(
