@@ -68,3 +68,10 @@ La prueba independiente `tests/test_m1_contract.py` comprueba los hashes del fix
 - **Ejecución:** `python -m src.downloader --delay 1.0` sobre el manifiesto integrado. Resultado `ok=1000 skipped=0 error=0`.
 - **Verificación:** `python scripts/verify_capture.py --report data/raw/acquisition_report.json` confirmó 1.000 HTML, 1.000 filas de registro, tamaños y SHA-256 coincidentes. Cobertura de adquisición del 100 %.
 - **Datos:** 19.378.045 bytes de HTML originales en `data/raw/books/`. El manifiesto y el registro permiten rastrear cada archivo.
+
+## 5. Muestra y especificaciones posteriores
+
+| Entregable | PR | Revisor | Evidencia | Decisión |
+|---|---|---|---|---|
+| Muestra (#6) | [#30](https://github.com/Riamu360/Data-Acquisition/pull/30) | @Jona4325 | Regeneración con semilla 42 idéntica al CSV; 50 categorías, 25 fichas por anotador y dos descripciones ausentes verificadas. 23 pruebas y 8 subpruebas aprobadas. | Integrado en `603bccc` |
+| Spec M3 (#8) | [#31](https://github.com/Riamu360/Data-Acquisition/pull/31) | @Jona4325 | Contrato de 13 campos, nulos, UTF-8, duplicados y casos de prueba contrastados con M2 y el notebook. CI en verde tras actualizar main. | Integrado en `e8e6c2e` |
