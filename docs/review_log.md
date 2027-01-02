@@ -5,7 +5,7 @@
 | Módulo | Issue | PR | Desarrollador | Revisor | Pruebas ejecutadas | Commit integrado | Decisión |
 |---|---|---|---|---|---|---|---|
 | M1. Crawler | [#3](https://github.com/Riamu360/Data-Acquisition/issues/3) | [#27](https://github.com/Riamu360/Data-Acquisition/pull/27) | `@Riamu360` | `@Jona4325` | 13 pruebas, 8 subpruebas; adaptador sin red y CI en verde | `163af9a` | Aprobado tras corrección |
-| M2. Downloader | [#5](https://github.com/Riamu360/Data-Acquisition/issues/5) | [#28](https://github.com/Riamu360/Data-Acquisition/pull/28) | `@Jona4325` | `@Riamu360` | 12 pruebas y 8 subpruebas locales antes de integrar M1; CI en verde | Pendiente de integración | Aprobado |
+| M2. Downloader | [#5](https://github.com/Riamu360/Data-Acquisition/issues/5) | [#28](https://github.com/Riamu360/Data-Acquisition/pull/28) | `@Jona4325` | `@Riamu360` | 21 pruebas y 8 subpruebas integradas; [CI en verde](https://github.com/Riamu360/Data-Acquisition/actions/runs/53312894101/job/165103862494) | `6a72284` | Aprobado tras resolver el conflicto de documentación |
 | M3. Extractor clásico | | | `@Riamu360` | `@Jona4325` | | | |
 | M4. Extractor LLM | | | `@Jona4325` | `@Riamu360` | | | |
 | M5. Validación | | | `@Riamu360` | `@Jona4325` | | | |
@@ -60,4 +60,11 @@ La prueba independiente `tests/test_m1_contract.py` comprueba los hashes del fix
 - **Objetivo:** Implementar la descarga secuencial, reintentos, reanudación y registro según la especificación M2.
 - **Supuestos verificados:** Se descargaron tres fichas del fixture sin imágenes. La segunda ejecución omitió las tres tras verificar tamaño y SHA-256.
 - **Verificación:** `python -m pytest -v` aprobó 12 pruebas y 8 subpruebas. Las pruebas usan sesiones simuladas.
-- **Limitación:** La captura completa queda pendiente de integrar el manifiesto de M1.
+- **Limitación de la prueba inicial:** Se usó el fixture de tres fichas. La captura completa se verificó después de integrar M1 y M2.
+
+### Captura completa de M2
+
+- **Fecha / Responsable:** 2027-01-02 — @Jona4325.
+- **Ejecución:** `python -m src.downloader --delay 1.0` sobre el manifiesto integrado. Resultado `ok=1000 skipped=0 error=0`.
+- **Verificación:** `python scripts/verify_capture.py --report data/raw/acquisition_report.json` confirmó 1.000 HTML, 1.000 filas de registro, tamaños y SHA-256 coincidentes. Cobertura de adquisición del 100 %.
+- **Datos:** 19.378.045 bytes de HTML originales en `data/raw/books/`. El manifiesto y el registro permiten rastrear cada archivo.
