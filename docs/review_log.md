@@ -28,3 +28,11 @@
 - **Supuestos verificados contra HTML/datos reales:**
 - **Errores detectados o sugerencias rechazadas:**
 - **Evidencia de verificación independiente:**
+
+## 3. Revisión de especificaciones
+
+| Módulo | PR | Revisor | Verificación | Decisión |
+|---|---|---|---|---|
+| Spec M1 | [#24](https://github.com/Riamu360/Data-Acquisition/pull/24) | @Jona4325 | Diff de contrato y fixture; [CI test](https://github.com/Riamu360/Data-Acquisition/actions/runs/52897387584/job/163763685046) en verde; `python -m pytest -v tests -p no:cacheprovider`: 4 pruebas y 8 subpruebas aprobadas. | Aprobación tras verificar el contrato |
+
+La prueba independiente `tests/test_m1_contract.py` comprueba los hashes del fixture, la eliminación del fragmento y la resolución de un enlace relativo desde una página del catálogo. La implementación del crawler se validará en el Issue #3.
