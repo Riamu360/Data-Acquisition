@@ -1,0 +1,9 @@
+{
+  "verified_at_utc": "2027-01-02T15:19:06Z",
+  "manifest_urls": 1000,
+  "log_rows": 1000,
+  "valid_html": 1000,
+  "coverage": 1.0,
+  "valid_bytes": 19378045,
+  "issues": []
+}

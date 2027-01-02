@@ -1,0 +1,2 @@
+# Las capturas deben conservar sus bytes originales incluso con autocrlf.
+data/raw/books/*.html -text
