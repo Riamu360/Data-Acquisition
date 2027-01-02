@@ -4,8 +4,8 @@
 
 | Módulo | Issue | PR | Desarrollador | Revisor | Pruebas ejecutadas | Commit integrado | Decisión |
 |---|---|---|---|---|---|---|---|
-| M1. Crawler | | | `@Riamu360` | `@Jona4325` | | | |
-| M2. Downloader | | | `@Jona4325` | `@Riamu360` | | | |
+| M1. Crawler | [#3](https://github.com/Riamu360/Data-Acquisition/issues/3) | [#27](https://github.com/Riamu360/Data-Acquisition/pull/27) | `@Riamu360` | `@Jona4325` | 13 pruebas, 8 subpruebas; adaptador sin red y CI en verde | `163af9a` | Aprobado tras corrección |
+| M2. Downloader | [#5](https://github.com/Riamu360/Data-Acquisition/issues/5) | [#28](https://github.com/Riamu360/Data-Acquisition/pull/28) | `@Jona4325` | `@Riamu360` | 12 pruebas y 8 subpruebas locales antes de integrar M1; CI en verde | Pendiente de integración | Aprobado |
 | M3. Extractor clásico | | | `@Riamu360` | `@Jona4325` | | | |
 | M4. Extractor LLM | | | `@Jona4325` | `@Riamu360` | | | |
 | M5. Validación | | | `@Riamu360` | `@Jona4325` | | | |
@@ -29,17 +29,29 @@
 - **Errores detectados o sugerencias rechazadas:**
 - **Evidencia de verificación independiente:**
 
+### 2027-01-02 — M1 (`src/crawler.py`)
+
+- **Fecha / Módulo:** 2027-01-02 — M1 Crawler
+- **Responsable:** `@Riamu360`
+- **Herramienta / Modelo:** Asistente IA en Antigravity
+- **Objetivo / Prompt resumido:** Implementar `src/crawler.py` y pruebas unitarias conforme a `docs/specifications/m1_crawler.md`.
+- **Supuestos verificados contra HTML/datos reales:** Se validó que el sitio omite `charset` en `Content-Type: text/html` y que las rutas relativas cambian entre `index.html` (`catalogue/...`) y `catalogue/page-2.html` (`in-her-wake_980/...`); también se comprobó que `page-50.html` carece de `li.next`.
+- **Errores detectados o sugerencias rechazadas:** Se validó que los `doc_id` de prueba coincidieran exactamente con `SHA-256[:16]` de la URL normalizada y se añadieron comprobaciones de redirección fuera de dominio y respuestas no HTML.
+- **Evidencia de verificación independiente:** Suite `pytest -v` (`11 passed, 8 subtests passed`) y ejecución real secuencial con `--delay 1.0` (`pages_visited=50`, `urls_found=1000`, `duplicates_discarded=0`, `errors=0`, `1000` hashes SHA-256 válidos).
+
 ## 3. Revisión de especificaciones
 
 | Módulo | PR | Revisor | Verificación | Decisión |
 |---|---|---|---|---|
 | Spec M1 | [#24](https://github.com/Riamu360/Data-Acquisition/pull/24) | @Jona4325 | Diff de contrato y fixture; [CI test](https://github.com/Riamu360/Data-Acquisition/actions/runs/52897387584/job/163763685046) en verde; `python -m pytest -v tests -p no:cacheprovider`: 4 pruebas y 8 subpruebas aprobadas. | Aprobación tras verificar el contrato |
+| Exploración (#1) | [#25](https://github.com/Riamu360/Data-Acquisition/pull/25) | @Riamu360 | Verificación directa de los selectores CSS de `docs/data_dictionary.md` sobre las 5 fichas HTTP reales (100% coincidencia en UPC, precio, rating, stock, reseñas y longitud); `pytest -v` local (`2 passed, 8 subtests passed`) y CI `test` en verde. | Aprobado e integrado (`64b71df`) |
+| Spec M2 | [#26](https://github.com/Riamu360/Data-Acquisition/pull/26) | @Riamu360 | Contraste de `docs/specifications/m2_downloader.md` contra la Sección 7 y el contrato M1; ejecución local de `pytest -v` (`4 passed, 8 subtests passed`) y CI `test` en verde. | Aprobado e integrado (`763f4d2`) |
 
 La prueba independiente `tests/test_m1_contract.py` comprueba los hashes del fixture, la eliminación del fragmento y la resolución de un enlace relativo desde una página del catálogo. La implementación del crawler se validará en el Issue #3.
 
 ## 4. Revisión de implementaciones
 
-- **M1, PR [#27](https://github.com/Riamu360/Data-Acquisition/pull/27):** @Jona4325 ejecutó 11 pruebas y 8 subpruebas con la red bloqueada. Un adaptador simulado confirmó que Requests solicita una redirección externa antes de validar el destino. Se solicitaron cambios y queda pendiente la corrección.
+- **M1, PR [#27](https://github.com/Riamu360/Data-Acquisition/pull/27):** @Jona4325 detectó una solicitud externa mediante un adaptador simulado. Tras la corrección `35bb55d`, la prueba confirmó que solo se solicitó la URL original. Pasaron 13 pruebas y 8 subpruebas con conexiones bloqueadas. Aprobado e integrado en `163af9a`.
 
 ### 2027-01-02 — M2 (`src/downloader.py`)
 

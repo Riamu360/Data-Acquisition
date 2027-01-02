@@ -12,10 +12,10 @@
 |---|---|---|---|---|---|---|
 | B-01 | — | Estructura base del repo, dependencias y `.gitignore` | `@Riamu360` | `@Jona4325` | `main` (setup inicial) | Hecho |
 | B-02 | — | CI con `pytest`, plantilla de PR y protección de `main` | `@Riamu360` | `@Jona4325` | `main` (setup inicial) | Hecho |
-| B-03 | [#1](https://github.com/Riamu360/Data-Acquisition/issues/1) | Exploración inicial del sitio (`docs/architecture.md`, `docs/data_dictionary.md`) | `@Riamu360` + `@Jona4325` | Cruzada | `docs/site-exploration` | Pendiente |
-| B-04 | [#2](https://github.com/Riamu360/Data-Acquisition/issues/2) | Spec M1 (`docs/specifications/m1_crawler.md`) | `@Riamu360` | `@Jona4325` | `docs/spec-m1` | Pendiente |
-| B-05 | [#3](https://github.com/Riamu360/Data-Acquisition/issues/3) | M1. Crawler (`src/crawler.py`) + pruebas | `@Riamu360` | `@Jona4325` | `feature/m1-crawler` | Pendiente |
-| B-06 | [#4](https://github.com/Riamu360/Data-Acquisition/issues/4) | Spec M2 (`docs/specifications/m2_downloader.md`) | `@Jona4325` | `@Riamu360` | `docs/spec-m2` | Pendiente |
+| B-03 | [#1](https://github.com/Riamu360/Data-Acquisition/issues/1) | Exploración inicial del sitio (`docs/architecture.md`, `docs/data_dictionary.md`) | `@Riamu360` + `@Jona4325` | Cruzada | `docs/site-exploration` | Hecho |
+| B-04 | [#2](https://github.com/Riamu360/Data-Acquisition/issues/2) | Spec M1 (`docs/specifications/m1_crawler.md`) | `@Riamu360` | `@Jona4325` | `docs/spec-m1` | Hecho |
+| B-05 | [#3](https://github.com/Riamu360/Data-Acquisition/issues/3) | M1. Crawler (`src/crawler.py`) + pruebas | `@Riamu360` | `@Jona4325` | `feature/m1-crawler` | Hecho |
+| B-06 | [#4](https://github.com/Riamu360/Data-Acquisition/issues/4) | Spec M2 (`docs/specifications/m2_downloader.md`) | `@Jona4325` | `@Riamu360` | `docs/spec-m2` | Hecho |
 | B-07 | [#5](https://github.com/Riamu360/Data-Acquisition/issues/5) | M2. Downloader (`src/downloader.py`) + captura local | `@Jona4325` | `@Riamu360` | `feature/m2-downloader` | En revisión |
 | B-08 | [#6](https://github.com/Riamu360/Data-Acquisition/issues/6) | Selección reproducible de 50 fichas (`sample_50.csv`) | `@Riamu360` | `@Jona4325` | `data/sample-50` | Pendiente |
 | B-09 | [#7](https://github.com/Riamu360/Data-Acquisition/issues/7) | Gold standard de extracción (`gold_extraction.csv`: 25 A + 25 B) | `@Riamu360` + `@Jona4325` | Cruzada | `data/gold-standard` | Pendiente |
